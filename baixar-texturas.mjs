@@ -6,97 +6,88 @@ const HEADERS = { "User-Agent": "Planta3D-TextureFetcher/1.0" };
 const OUT_DIR = path.resolve("texturas");
 const DRY_RUN = process.argv.includes("--dry-run");
 
-// Se quiser trocar alguma escolha manualmente depois de ver os links, preencha o slug aqui:
+// Se quiser forçar algum slug específico depois de ver os links, preencha aqui:
 const OVERRIDES = {
   // madeira: "wood_floor_deck",
 };
 
-// Termos penalizados para priorizar texturas limpas, neutras e com boa repetição (tiling)
 const PENALIDADES_GLOBAIS = [
   "dirty", "dirt", "damaged", "damage", "broken", "cracked", "crack",
   "moss", "mossy", "wet", "puddle", "mud", "muddy", "snow", "ice",
   "leaves", "debris", "rust", "rusty", "burnt", "charred", "rotten",
-  "stained", "stain", "graffiti", "worn", "weathered", "old", "rough_0",
+  "stained", "stain", "graffiti", "worn", "weathered", "old",
   "peeling", "mold", "algae", "gravel", "rubble", "ruined", "trash",
 ];
 
 const CRITERIOS = [
   {
     chave: "madeira",
-    descricao: "piso de tábuas de madeira, tom médio",
-    obrigatorio: ["plank", "planks", "floor", "laminate", "parquet"],
+    tituloObrigatorio: ["plank", "planks", "floor", "laminate", "parquet"],
     exigirTambem: ["wood", "wooden", "oak", "pine", "walnut", "laminate"],
     preferir: ["wood_floor", "planks", "clean", "smooth", "medium", "varnished", "parquet", "oak"],
     evitar: ["bark", "log", "trunk", "burned", "painted", "shutter", "fence", "plywood", "dark", "bleached"],
   },
   {
     chave: "cimentado",
-    descricao: "piso de concreto liso",
-    obrigatorio: ["concrete"],
-    exigirTambem: ["floor", "smooth", "clean", "slab", "polished", "plain"],
+    tituloObrigatorio: ["concrete"],
+    exigirTambem: ["floor", "smooth", "clean", "slab", "polished", "plain", "pavement"],
     preferir: ["floor", "smooth", "clean", "polished", "light", "gray", "grey", "plain"],
-    evitar: ["wall", "brick", "block", "pavement", "sidewalk", "tiles", "patterned", "raw", "rough", "asphalt"],
+    evitar: ["plaster", "wall", "brick", "block", "tiles", "patterned", "asphalt", "checkered"],
   },
   {
     chave: "granito",
-    descricao: "granito cinza ou escuro",
-    obrigatorio: ["granite"],
+    tituloObrigatorio: [],
+    obrigatorioQualquer: ["granite"],
     exigirTambem: ["granite", "stone", "rock"],
     preferir: ["granite", "grey", "gray", "dark", "black", "polished", "smooth", "tile"],
-    evitar: ["cliff", "boulder", "cobble", "cobblestone", "brick", "wall", "rough", "pink", "red"],
+    evitar: ["cliff", "boulder", "cobble", "cobblestone", "brick", "wall", "pink", "red"],
   },
   {
     chave: "marmore",
-    descricao: "mármore branco com veios leves",
-    obrigatorio: ["marble"],
+    tituloObrigatorio: ["marble"],
     exigirTambem: ["marble"],
     preferir: ["white", "light", "clean", "polished", "smooth", "vein", "carrara"],
     evitar: ["dark", "black", "green", "red", "brown", "tiles", "checker", "mosaic"],
   },
   {
     chave: "ardosia",
-    descricao: "pedra ardósia",
-    obrigatorio: ["slate"],
+    tituloObrigatorio: [],
+    obrigatorioQualquer: ["slate"],
     exigirTambem: ["slate"],
     preferir: ["floor", "tile", "tiles", "smooth", "clean", "dark", "grey", "gray", "stone"],
     evitar: ["roof", "shingle", "wall", "cliff", "rubble", "moss"],
   },
   {
     chave: "grama",
-    descricao: "grama vista de cima",
-    obrigatorio: ["grass", "lawn"],
+    tituloObrigatorio: ["grass", "lawn"],
     exigirTambem: ["grass", "lawn", "turf"],
     preferir: ["lawn", "short", "clean", "green", "aerial", "park", "meadow"],
-    evitar: ["rock", "mud", "path", "dirt", "snow", "dry", "dead", "brown", "leaves", "sand", "paving"],
+    evitar: ["rock", "rocky", "terrain", "mud", "path", "dirt", "snow", "dry", "dead", "brown", "leaves", "sand", "paving"],
   },
   {
     chave: "telha",
-    descricao: "telhado de telha cerâmica alaranjada",
-    obrigatorio: ["roof"],
+    tituloObrigatorio: ["roof"],
     exigirTambem: ["tile", "tiles", "terracotta", "clay", "ceramic"],
     preferir: ["terracotta", "clay", "orange", "red", "spanish", "ceramic", "tiles"],
     evitar: ["slate", "metal", "wood", "shingle", "grey", "gray", "black", "asphalt", "thatch"],
   },
   {
     chave: "calcada",
-    descricao: "calçada de concreto",
-    obrigatorio: ["sidewalk", "pavement", "paving", "concrete"],
+    tituloObrigatorio: ["sidewalk", "pavement", "paving", "concrete"],
     exigirTambem: ["sidewalk", "pavement", "slab", "slabs", "tile", "tiles", "walkway"],
     preferir: ["sidewalk", "concrete", "pavement", "clean", "light", "grey", "gray", "square"],
-    evitar: ["cobble", "cobblestone", "brick", "interlocking", "asphalt", "hex", "stone", "grass"],
+    evitar: ["checkered", "cobble", "cobblestone", "brick", "interlocking", "asphalt", "hex", "grass"],
   },
   {
     chave: "intertravado",
-    descricao: "piso intertravado de blocos de concreto",
-    obrigatorio: ["paver", "pavers", "paving", "cobble", "brick", "interlocking"],
+    tituloObrigatorio: ["paver", "pavers", "paving", "brick", "interlocking"],
     exigirTambem: ["concrete", "block", "blocks", "paver", "pavers", "paving", "herringbone"],
     preferir: ["paver", "pavers", "interlocking", "concrete", "block", "grey", "gray", "herringbone", "clean"],
-    evitar: ["wall", "asphalt", "grass", "moss", "red", "clay", "cobblestone", "sand"],
+    evitar: ["wall", "asphalt", "grass", "moss", "red", "clay", "cobblestone", "sand", "checkered"],
   },
   {
     chave: "reboco",
-    descricao: "reboco liso e claro, de parede pintada",
-    obrigatorio: ["plaster", "stucco", "paint", "painted"],
+    tituloObrigatorio: ["plaster", "stucco", "paint", "painted", "wall"],
     exigirTambem: ["plaster", "wall", "stucco", "white", "painted"],
     preferir: ["plaster", "white", "clean", "smooth", "light", "painted", "beige", "cream", "plain"],
     evitar: ["brick", "peeling", "damaged", "cracked", "rough", "brown", "red", "blue", "green", "yellow", "pink"],
@@ -111,40 +102,42 @@ async function fetchJson(url) {
   return res.json();
 }
 
-function getSearchTokens(slug, asset) {
-  const parts = [
-    slug,
-    asset.name ?? "",
+function scoreAsset(slug, asset, criterio) {
+  const titulo = `${slug} ${asset.name ?? ""}`.toLowerCase();
+  const textoCompleto = [
+    titulo,
     ...(asset.categories ?? []),
     ...(asset.tags ?? []),
-  ];
-  return parts.join(" ").toLowerCase();
-}
+  ].join(" ").toLowerCase();
 
-function scoreAsset(slug, asset, criterio) {
-  const texto = getSearchTokens(slug, asset);
-  const temObrigatorio = criterio.obrigatorio.some((t) => texto.includes(t));
-  const temSecundario = criterio.exigirTambem.some((t) => texto.includes(t));
-  if (!temObrigatorio || !temSecundario) return -Infinity;
+  if (criterio.tituloObrigatorio?.length > 0) {
+    const bateuTitulo = criterio.tituloObrigatorio.some((t) => titulo.includes(t));
+    if (!bateuTitulo) return -Infinity;
+  }
+
+  if (criterio.obrigatorioQualquer?.length > 0) {
+    const bateuGeral = criterio.obrigatorioQualquer.some((t) => textoCompleto.includes(t));
+    if (!bateuGeral) return -Infinity;
+  }
+
+  const temSecundario = criterio.exigirTambem.some((t) => textoCompleto.includes(t));
+  if (!temSecundario) return -Infinity;
 
   let score = 0;
 
   for (const termo of criterio.preferir) {
-    if (texto.includes(termo)) score += 12;
+    if (textoCompleto.includes(termo)) score += 12;
   }
   for (const termo of criterio.evitar) {
-    if (texto.includes(termo)) score -= 25;
+    if (textoCompleto.includes(termo)) score -= 28;
   }
   for (const termo of PENALIDADES_GLOBAIS) {
-    if (texto.includes(termo)) score -= 18;
+    if (textoCompleto.includes(termo)) score -= 18;
   }
 
-  // Preferir texturas que informam dimensões físicas reais
   if (Array.isArray(asset.dimensions) && asset.dimensions.length >= 2) {
     score += 5;
   }
-
-  // Leve desempate por popularidade (costuma correlacionar com bom tiling)
   if (typeof asset.download_count === "number") {
     score += Math.min(8, Math.log10(asset.download_count + 1));
   }
@@ -218,17 +211,17 @@ async function main() {
     }
 
     if (!escolhido) {
-      console.warn(`[AVISO] Nenhuma textura com 1k JPG (Diffuse + nor_gl + Rough) encontrada para "${criterio.chave}".`);
+      console.warn(`[AVISO] Nenhuma textura encontrada para "${criterio.chave}".`);
       continue;
     }
 
     const { slug, asset, maps } = escolhido;
     usados.add(slug);
 
-    // No Poly Haven, `dimensions` de texturas vem em centímetros [largura, altura] (ex: [200, 200] = 2x2 m).
+    // A API do Poly Haven informa dimensions em milímetros; dividimos por 10 para salvar em cm.
     const dims = Array.isArray(asset.dimensions) ? asset.dimensions : null;
     const tamanhoCm = dims
-      ? { largura_cm: Math.round(dims[0]), altura_cm: Math.round(dims[1]) }
+      ? { largura_cm: Math.round(dims[0] / 10), altura_cm: Math.round(dims[1] / 10) }
       : null;
 
     if (!DRY_RUN) {
