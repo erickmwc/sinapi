@@ -1,0 +1,7 @@
+As texturas desta pasta foram obtidas no Poly Haven (https://polyhaven.com).
+
+Licença: CC0 1.0 Universal (Domínio Público)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Você pode copiar, modificar, distribuir e usar comercialmente sem necessidade de permissão.
+Consulte manifest.json para a lista completa de slugs, links e dimensões originais.

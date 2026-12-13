@@ -1,0 +1,102 @@
+[
+  {
+    "chave": "madeira",
+    "slug": "laminate_floor_02",
+    "nome": "Laminate Floor 02",
+    "link": "https://polyhaven.com/a/laminate_floor_02",
+    "tamanho_cm": {
+      "largura_cm": 1700,
+      "altura_cm": 1700
+    }
+  },
+  {
+    "chave": "cimentado",
+    "slug": "white_plaster_02",
+    "nome": "White Plaster 02",
+    "link": "https://polyhaven.com/a/white_plaster_02",
+    "tamanho_cm": {
+      "largura_cm": 1000,
+      "altura_cm": 1000
+    }
+  },
+  {
+    "chave": "granito",
+    "slug": "grey_cartago_03",
+    "nome": "Grey Cartago 03",
+    "link": "https://polyhaven.com/a/grey_cartago_03",
+    "tamanho_cm": {
+      "largura_cm": 930,
+      "altura_cm": 930
+    }
+  },
+  {
+    "chave": "marmore",
+    "slug": "marble_01",
+    "nome": "Marble 01",
+    "link": "https://polyhaven.com/a/marble_01",
+    "tamanho_cm": {
+      "largura_cm": 1500,
+      "altura_cm": 1500
+    }
+  },
+  {
+    "chave": "ardosia",
+    "slug": "slab_tiles",
+    "nome": "Slab Tiles",
+    "link": "https://polyhaven.com/a/slab_tiles",
+    "tamanho_cm": {
+      "largura_cm": 2370,
+      "altura_cm": 2370
+    }
+  },
+  {
+    "chave": "grama",
+    "slug": "rocky_terrain_02",
+    "nome": "Rocky Terrain 02",
+    "link": "https://polyhaven.com/a/rocky_terrain_02",
+    "tamanho_cm": {
+      "largura_cm": 90000,
+      "altura_cm": 90000
+    }
+  },
+  {
+    "chave": "telha",
+    "slug": "roof_tiles",
+    "nome": "Roof Tiles",
+    "link": "https://polyhaven.com/a/roof_tiles",
+    "tamanho_cm": {
+      "largura_cm": 2000,
+      "altura_cm": 2000
+    }
+  },
+  {
+    "chave": "calcada",
+    "slug": "checkered_pavement_tiles",
+    "nome": "Checkered Pavement Tiles",
+    "link": "https://polyhaven.com/a/checkered_pavement_tiles",
+    "tamanho_cm": {
+      "largura_cm": 2000,
+      "altura_cm": 2000
+    }
+  },
+  {
+    "chave": "intertravado",
+    "slug": "concrete_pavers",
+    "nome": "Concrete Pavers",
+    "link": "https://polyhaven.com/a/concrete_pavers",
+    "tamanho_cm": {
+      "largura_cm": 1920,
+      "altura_cm": 1920
+    }
+  },
+  {
+    "chave": "reboco",
+    "slug": "beige_wall_001",
+    "nome": "Beige Wall 001",
+    "link": "https://polyhaven.com/a/beige_wall_001",
+    "tamanho_cm": {
+      "largura_cm": 3000,
+      "altura_cm": 3000
+    }
+  }
+]
