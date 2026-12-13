@@ -1,0 +1,80 @@
+name: SINAPI para o editor
+
+# Todo dia confere se saiu SINAPI novo e, se saiu, gera os preços dos 27 estados
+# para o Editor de planta 3D e grava no ramo "editor". O editor puxa de lá.
+# Também roda quando um zip da Caixa entra na pasta caixa/ ou num Release,
+# e à mão em Actions > "SINAPI para o editor" > Run workflow.
+on:
+  schedule:
+    - cron: "17 11 * * *"   # 08:17 em Recife
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Gerar de novo mesmo sem mês novo"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["caixa/**", "scripts/**", ".github/workflows/sinapi-editor.yml"]
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sinapi-editor
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar o leitor de planilha
+        run: pip install openpyxl
+
+      - name: Baixar o zip do Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ github.event.release.tag_name }}" --pattern "*.zip" --pattern "*.xlsx" --dir caixa --clobber
+
+      - name: Abrir o ramo editor
+        run: |
+          git config user.name "rotina-sinapi"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin editor >/dev/null; then
+            git fetch origin editor
+            git worktree add pub origin/editor
+            git -C pub checkout -B editor
+          else
+            git worktree add --detach pub
+            git -C pub checkout --orphan editor
+            git -C pub rm -rf --quiet .
+          fi
+
+      - name: Gerar os preços
+        run: |
+          FORCAR=""
+          if [ "${{ inputs.forcar }}" = "true" ] || [ "${{ github.event_name }}" = "push" ]; then FORCAR="--forcar"; fi
+          python scripts/atualizar.py pub $FORCAR
+
+      - name: Gravar no ramo editor
+        run: |
+          cp scripts/LEIA-ME-editor.md pub/LEIA-ME.md
+          cd pub
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+          else
+            git commit -m "Preços do SINAPI para o editor: $(cut -d: -f1 editor/fonte.txt)"
+            git push origin editor
+            curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@editor/editor/indice.js" || true
+          fi

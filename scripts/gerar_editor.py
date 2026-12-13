@@ -1,0 +1,110 @@
+"""Gera os arquivos de preços do Editor de planta 3D (um por estado) a partir das tabelas do SINAPI.
+
+Entrada: as 3 tabelas normalizadas do mês (composições, analítico e insumos, com os 27 estados).
+Saída:   editor/UF-AAAA-MM.js (27 arquivos) e editor/indice.js.
+
+Uso: python gerar_editor.py PASTA_DAS_TABELAS AAAA-MM PASTA_DE_SAIDA [codigos.json]
+"""
+import json, re, sys, os
+
+UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"]
+CAP = {"AC":"Rio Branco","AL":"Maceió","AM":"Manaus","AP":"Macapá","BA":"Salvador","CE":"Fortaleza","DF":"Brasília","ES":"Vitória","GO":"Goiânia","MA":"São Luís","MG":"Belo Horizonte","MS":"Campo Grande","MT":"Cuiabá","PA":"Belém","PB":"João Pessoa","PE":"Recife","PI":"Teresina","PR":"Curitiba","RJ":"Rio de Janeiro","RN":"Natal","RO":"Porto Velho","RR":"Boa Vista","RS":"Porto Alegre","SC":"Florianópolis","SE":"Aracaju","SP":"São Paulo","TO":"Palmas"}
+NOME = {"AC":"Acre","AL":"Alagoas","AM":"Amazonas","AP":"Amapá","BA":"Bahia","CE":"Ceará","DF":"Distrito Federal","ES":"Espírito Santo","GO":"Goiás","MA":"Maranhão","MG":"Minas Gerais","MS":"Mato Grosso do Sul","MT":"Mato Grosso","PA":"Pará","PB":"Paraíba","PE":"Pernambuco","PI":"Piauí","PR":"Paraná","RJ":"Rio de Janeiro","RN":"Rio Grande do Norte","RO":"Rondônia","RR":"Roraima","RS":"Rio Grande do Sul","SC":"Santa Catarina","SE":"Sergipe","SP":"São Paulo","TO":"Tocantins"}
+UNI = {"M2":"m²","M3":"m³","M":"m","UN":"un","KG":"kg","M3XKM":"m³×km","H":"h","L":"l","T":"t"}
+MESN = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]
+ENC = "COM ENCARGOS COMPLEMENTARES"
+REG = "SD"  # sem desoneração
+
+def nm(d):
+    d = re.sub(r"\s+", " ", d or "").strip()
+    return d if len(d) <= 150 else d[:148] + "…"
+
+def carregar(pasta, mes):
+    C = {c["codigo"]: c for c in json.load(open(os.path.join(pasta, f"sinapi-composicoes-{mes}.json"), encoding="utf-8"))}
+    A = json.load(open(os.path.join(pasta, f"sinapi-analitico-{mes}.json"), encoding="utf-8"))
+    I = json.load(open(os.path.join(pasta, f"sinapi-insumos-{mes}.json"), encoding="utf-8"))
+    return C, A, I
+
+def gerar_uf(uf, mes, codigos, C, A, I, prof0):
+    # Sem preço coletado no estado, a Caixa usa o preço de São Paulo (preço atribuído).
+    def pc(c):  # preço de composição
+        x = C.get(c); return (x["custos"][REG].get(uf) or x["custos"][REG].get("SP") or 0.0) if x else 0.0
+    def pi(c):  # preço de insumo
+        x = I.get(c); return (x["precos"][REG].get(uf) or x["precos"][REG].get("SP") or 0.0) if x else 0.0
+    def preco(it): return pc(it["codigo"]) if it["tipo"] == "COMPOSIÇÃO" else pi(it["codigo"])
+    def cls(it):
+        if it["tipo"] == "COMPOSIÇÃO":
+            if ENC in it["descricao"]: return "o"
+            if it["unidade"] in ("CHP", "CHI"): return "e"
+            return "c"
+        if re.match(r"LOCA[CÇ][AÃ]O", it["descricao"]): return "e"
+        return "m"
+    PROF = list(prof0); PRC = {}
+    SIN, SPL, MATL, INS, CMP, DSC, HRS = {}, {}, {}, {}, {}, {}, {}
+    aviso = []
+    def walk(code, mult, acc, mats, hrs, pilha):
+        for it in A.get(code, []):
+            q = mult * it["coef"]; c = it["codigo"]; k = cls(it)
+            if k == "o":
+                p = pc(c); acc["mo"] += q * p
+                nome = re.sub(r"\s*COM ENCARGOS COMPLEMENTARES.*", "", it["descricao"]).strip()
+                if nome not in PROF: PROF.append(nome)
+                PRC[nome] = p; i = PROF.index(nome); hrs[i] = hrs.get(i, 0) + q
+            elif k == "c" and c in A and c not in pilha:
+                walk(c, q, acc, mats, hrs, pilha | {c})
+            elif k in ("e", "c"):
+                acc["eq"] += q * preco(it)
+            else:
+                p = pi(c); acc["mat"] += q * p
+                e = mats.setdefault(c, [0, it, p]); e[0] += q
+    for k in codigos:
+        x = C[k]; p = x["custos"][REG].get(uf) or 0.0
+        if p <= 0: aviso.append(f"{k} sem preço em {uf}")
+        SIN[k] = [UNI.get(x["unidade"], x["unidade"].lower()), round(p, 2), nm(x["descricao"]) if len(x["descricao"]) <= 400 else x["descricao"]]
+        SIN[k][2] = re.sub(r"\s+", " ", x["descricao"]).strip()
+        acc = {"mo": 0.0, "mat": 0.0, "eq": 0.0}; mats = {}; hrs = {}
+        walk(k, 1.0, acc, mats, hrs, {k})
+        T = sum(acc.values())
+        SPL[k] = [round(acc["mo"] / T, 4), round(acc["mat"] / T, 4)] if T > 0 else [0, 0]
+        if p > 0 and T > 0 and abs(T / p - 1) > 0.03: aviso.append(f"{k}: analítico soma {T:.2f}, tabela {p:.2f} ({uf})")
+        MATL[k] = [[ic, round(q, 6)] for ic, (q, it, pp) in mats.items() if q > 0]
+        for ic, (q, it, pp) in mats.items():
+            INS[ic] = [nm(it["descricao"]), it["unidade"], round(pp, 2)]
+        CMP[k] = [[it["codigo"], it["coef"]] for it in A.get(k, [])]
+        for it in A.get(k, []):
+            DSC[it["codigo"]] = [nm(it["descricao"]), it["unidade"], round(preco(it), 2), cls(it)]
+        HRS[k] = [[i, round(h, 5)] for i, h in sorted(hrs.items()) if h > 0]
+    meta = {"fonte": "SINAPI", "uf": uf, "estado": NOME[uf], "cidade": CAP[uf], "mes": mes, "des": False,
+            "jornada": 44, "div": 220, "enc": None, "ana": mes, "formato": 1}
+    d = {"meta": meta, "SIN": SIN, "SPL": SPL, "MATL": MATL, "INS": INS, "CMP": CMP, "DSC": DSC, "HRS": HRS,
+         "PROF": [[n, round(PRC.get(n, 0), 2)] for n in PROF]}
+    return d, aviso, PROF
+
+def texto(d):
+    m = d["meta"]; y, mm = m["mes"].split("-")
+    head = (f"/* Preços do SINAPI (Caixa) usados pelo Editor de planta 3D. {m['cidade']} ({m['uf']}), "
+            f"{MESN[int(mm)-1]} de {y}, sem desoneração. Arquivo gerado; não editar à mão. */\n")
+    return head + "window.SINAPI_DATA=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+def main(pasta, mes, saida, codigos_json=None):
+    C, A, I = carregar(pasta, mes)
+    codigos_json = codigos_json or os.path.join(os.path.dirname(os.path.abspath(__file__)), "codigos.json")
+    cfg = json.load(open(codigos_json, encoding="utf-8"))
+    codigos = [c for c in cfg["codigos"] if c in C]
+    faltam = [c for c in cfg["codigos"] if c not in C]
+    os.makedirs(saida, exist_ok=True)
+    avisos = [f"{c} não existe na tabela de {mes}" for c in faltam]
+    for uf in UFS:
+        d, av, _ = gerar_uf(uf, mes, codigos, C, A, I, [])
+        avisos += av
+        open(os.path.join(saida, f"{uf}-{mes}.js"), "w", encoding="utf-8").write(texto(d))
+    ind = {"mes": mes, "ufs": [[u, NOME[u], CAP[u]] for u in UFS], "arquivo": "{uf}-" + mes + ".js"}
+    open(os.path.join(saida, "indice.js"), "w", encoding="utf-8").write(
+        "/* Último mês do SINAPI disponível para o Editor de planta 3D. Arquivo gerado. */\nwindow.SINAPI_INDICE="
+        + json.dumps(ind, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    open(os.path.join(saida, "avisos.txt"), "w", encoding="utf-8").write("\n".join(avisos) + "\n")
+    print(f"{len(UFS)} arquivos de {mes} em {saida}; {len(codigos)} serviços; {len(avisos)} avisos")
+    return avisos
+
+if __name__ == "__main__":
+    main(*sys.argv[1:5])
