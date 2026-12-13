@@ -1,1 +1,6 @@
-
+98525: analítico soma 0.70, tabela 0.68 (GO)
+97084: analítico soma 0.87, tabela 0.84 (MS)
+97084: analítico soma 0.94, tabela 0.91 (MT)
+97084: analítico soma 0.91, tabela 0.88 (PE)
+98525: analítico soma 0.74, tabela 0.72 (RR)
+97084: analítico soma 0.92, tabela 0.89 (RS)
