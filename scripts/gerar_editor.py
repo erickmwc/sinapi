@@ -1,7 +1,7 @@
 """Gera os arquivos de preços do Editor de planta 3D (um por estado) a partir das tabelas do SINAPI.
 
 Entrada: as 3 tabelas normalizadas do mês (composições, analítico e insumos, com os 27 estados).
-Saída:   editor/UF-AAAA-MM.js (27 arquivos) e editor/indice.js.
+Saída:   editor/UF-AAAA-MM.js (27 arquivos), editor/indice.js e editor/avisos-AAAA-MM.txt.
 
 Uso: python gerar_editor.py PASTA_DAS_TABELAS AAAA-MM PASTA_DE_SAIDA [codigos.json]
 """
@@ -12,6 +12,17 @@ CAP = {"AC":"Rio Branco","AL":"Maceió","AM":"Manaus","AP":"Macapá","BA":"Salva
 NOME = {"AC":"Acre","AL":"Alagoas","AM":"Amazonas","AP":"Amapá","BA":"Bahia","CE":"Ceará","DF":"Distrito Federal","ES":"Espírito Santo","GO":"Goiás","MA":"Maranhão","MG":"Minas Gerais","MS":"Mato Grosso do Sul","MT":"Mato Grosso","PA":"Pará","PB":"Paraíba","PE":"Pernambuco","PI":"Piauí","PR":"Paraná","RJ":"Rio de Janeiro","RN":"Rio Grande do Norte","RO":"Rondônia","RR":"Roraima","RS":"Rio Grande do Sul","SC":"Santa Catarina","SE":"Sergipe","SP":"São Paulo","TO":"Tocantins"}
 UNI = {"M2":"m²","M3":"m³","M":"m","UN":"un","KG":"kg","M3XKM":"m³×km","H":"h","L":"l","T":"t"}
 MESN = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]
+# Jornada de trabalho por semana que a tabela da Caixa usa, a partir do mês de referência.
+# A Emenda Constitucional 141/2026 baixa a jornada para 42 h (16/12/2026) e 40 h (16/12/2027),
+# e a Caixa disse que refaz os encargos a partir da referência de janeiro de 2027.
+# Quando a Caixa publicar, confira nas notas da tabela e corrija aqui se for diferente.
+JORNADA = [("2028-01", 40), ("2027-01", 42)]
+
+def jornada_de(mes):
+    for m, h in JORNADA:
+        if mes >= m: return h
+    return 44
+
 ENC = "COM ENCARGOS COMPLEMENTARES"
 REG = "SD"  # sem desoneração
 
@@ -75,7 +86,7 @@ def gerar_uf(uf, mes, codigos, C, A, I, prof0):
             DSC[it["codigo"]] = [nm(it["descricao"]), it["unidade"], round(preco(it), 2), cls(it)]
         HRS[k] = [[i, round(h, 5)] for i, h in sorted(hrs.items()) if h > 0]
     meta = {"fonte": "SINAPI", "uf": uf, "estado": NOME[uf], "cidade": CAP[uf], "mes": mes, "des": False,
-            "jornada": 44, "div": 220, "enc": None, "ana": mes, "formato": 1}
+            "jornada": jornada_de(mes), "div": jornada_de(mes) * 5, "enc": None, "ana": mes, "formato": 1}
     d = {"meta": meta, "SIN": SIN, "SPL": SPL, "MATL": MATL, "INS": INS, "CMP": CMP, "DSC": DSC, "HRS": HRS,
          "PROF": [[n, round(PRC.get(n, 0), 2)] for n in PROF]}
     return d, aviso, PROF
@@ -85,6 +96,24 @@ def texto(d):
     head = (f"/* Preços do SINAPI (Caixa) usados pelo Editor de planta 3D. {m['cidade']} ({m['uf']}), "
             f"{MESN[int(mm)-1]} de {y}, sem desoneração. Arquivo gerado; não editar à mão. */\n")
     return head + "window.SINAPI_DATA=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+def meses_na_pasta(saida):
+    """Meses que têm os 27 estados na pasta, do mais velho ao mais novo."""
+    achados = {}
+    for f in os.listdir(saida):
+        m = re.match(r"([A-Z]{2})-(\d{4}-\d{2})\.js$", f)
+        if m: achados.setdefault(m.group(2), set()).add(m.group(1))
+    return sorted(m for m, u in achados.items() if len(u) == len(UFS))
+
+def indice(saida):
+    """indice.js: o mês mais novo (o editor usa ele) e a lista dos meses guardados (para comparar)."""
+    ms = meses_na_pasta(saida)
+    if not ms: return
+    ind = {"mes": ms[-1], "meses": [[m, jornada_de(m)] for m in ms], "ufs": [[u, NOME[u], CAP[u]] for u in UFS],
+           "arquivo": "{uf}-" + ms[-1] + ".js", "modelo": "{uf}-{mes}.js"}
+    open(os.path.join(saida, "indice.js"), "w", encoding="utf-8").write(
+        "/* Meses do SINAPI disponíveis para o Editor de planta 3D; o último é o que ele usa. Arquivo gerado. */\nwindow.SINAPI_INDICE="
+        + json.dumps(ind, ensure_ascii=False, separators=(",", ":")) + ";\n")
 
 def main(pasta, mes, saida, codigos_json=None):
     C, A, I = carregar(pasta, mes)
@@ -98,11 +127,8 @@ def main(pasta, mes, saida, codigos_json=None):
         d, av, _ = gerar_uf(uf, mes, codigos, C, A, I, [])
         avisos += av
         open(os.path.join(saida, f"{uf}-{mes}.js"), "w", encoding="utf-8").write(texto(d))
-    ind = {"mes": mes, "ufs": [[u, NOME[u], CAP[u]] for u in UFS], "arquivo": "{uf}-" + mes + ".js"}
-    open(os.path.join(saida, "indice.js"), "w", encoding="utf-8").write(
-        "/* Último mês do SINAPI disponível para o Editor de planta 3D. Arquivo gerado. */\nwindow.SINAPI_INDICE="
-        + json.dumps(ind, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    open(os.path.join(saida, "avisos.txt"), "w", encoding="utf-8").write("\n".join(avisos) + "\n")
+    indice(saida)
+    open(os.path.join(saida, f"avisos-{mes}.txt"), "w", encoding="utf-8").write("\n".join(avisos) + "\n")
     print(f"{len(UFS)} arquivos de {mes} em {saida}; {len(codigos)} serviços; {len(avisos)} avisos")
     return avisos
 

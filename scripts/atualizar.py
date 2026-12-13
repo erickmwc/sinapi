@@ -6,6 +6,8 @@
       (github.com/engmiltonjose/miltonjose-sinapi), para quando ninguém subiu o zip.
 2. Se esse mês ainda não foi publicado, gera os 27 arquivos do editor (um por estado)
    e grava na pasta de publicação (o ramo "editor" do repositório).
+3. Guarda também os meses anteriores (até 6 no total), para o editor comparar
+   o orçamento antes e depois de uma mudança, como a jornada de 42 h em janeiro de 2027.
 
 Uso: python atualizar.py PASTA_DE_PUBLICACAO [--forcar]
 """
@@ -52,18 +54,8 @@ def mes_espelho():
         print("Não consegui ler o robô público:", e)
         return "", None
 
-def main(pub, forcar=False):
-    pub = Path(pub); atual = mes_publicado(pub)
-    print("Publicado hoje:", atual or "nada")
-    locais = zips_locais()
-    m_local = locais[-1][0] if locais else ""
-    m_esp, _ = mes_espelho()
-    print("Zip na pasta caixa/:", m_local or "nenhum", "| robô público:", m_esp or "fora do ar")
-    alvo = max(m_local, m_esp)
-    if not alvo:
-        raise SystemExit("Nenhuma fonte do SINAPI disponível.")
-    if alvo <= atual and not forcar:
-        print("Nada novo."); return False
+def gerar_mes(alvo, destino, locais, m_local):
+    """Gera os 27 arquivos de um mês, do zip da Caixa (se for o mês dele) ou do robô público."""
     with tempfile.TemporaryDirectory() as tmp:
         if m_local == alvo:
             fonte = f"zip da Caixa {locais[-1][2].name}"
@@ -73,16 +65,48 @@ def main(pub, forcar=False):
             for t in ("composicoes", "analitico", "insumos"):
                 baixar(f"{ESPELHO}sinapi-{t}-{alvo}.json", os.path.join(tmp, f"sinapi-{t}-{alvo}.json"))
             mes = alvo
-        destino = pub / "editor"
         avisos = gerar_editor.main(tmp, mes, str(destino), str(AQUI / "codigos.json"))
     if len(avisos) > MAX_AVISOS:
-        raise SystemExit(f"{len(avisos)} avisos ao gerar {mes}; não publiquei. Veja editor/avisos.txt.")
-    meses = sorted({m.group(1) for f in destino.glob("*.js") if (m := re.search(r"-(\d{4}-\d{2})\.js$", f.name))})
+        for f in destino.glob(f"*-{mes}.js"): f.unlink()
+        gerar_editor.indice(str(destino))
+        raise SystemExit(f"{len(avisos)} avisos ao gerar {mes}; não publiquei. Veja editor/avisos-{mes}.txt.")
+    return mes, fonte
+
+def main(pub, forcar=False):
+    pub = Path(pub); destino = pub / "editor"; destino.mkdir(parents=True, exist_ok=True)
+    atual = mes_publicado(pub)
+    print("Publicado hoje:", atual or "nada")
+    locais = zips_locais()
+    m_local = locais[-1][0] if locais else ""
+    m_esp, man = mes_espelho()
+    print("Zip na pasta caixa/:", m_local or "nenhum", "| robô público:", m_esp or "fora do ar")
+    alvo = max(m_local, m_esp)
+    if not alvo:
+        raise SystemExit("Nenhuma fonte do SINAPI disponível.")
+    mudou = False
+    if alvo > atual or forcar:
+        mes, fonte = gerar_mes(alvo, destino, locais, m_local)
+        (destino / "fonte.txt").write_text(f"{mes}: {fonte}\n", encoding="utf-8")
+        print(f"Publicado {mes} ({fonte}).")
+        mudou = True
+    # Meses anteriores, para o editor comparar antes e depois (por exemplo, a jornada nova em janeiro de 2027).
+    if man:
+        ja = set(gerar_editor.meses_na_pasta(str(destino)))
+        velhos = sorted({b["data"] for b in man.get("bases", []) if b.get("data", "") < alvo and b.get("validacao_passou", True)})
+        for m in velhos[-(MESES_GUARDADOS - 1):]:
+            if m in ja: continue
+            try:
+                gerar_mes(m, destino, [], ""); print(f"Guardado {m} para comparação."); mudou = True
+            except (Exception, SystemExit) as e:
+                print(f"Não consegui guardar {m}:", e)
+    meses = gerar_editor.meses_na_pasta(str(destino))
     for velho in meses[:-MESES_GUARDADOS]:
-        for f in destino.glob(f"*-{velho}.js"): f.unlink()
-    (destino / "fonte.txt").write_text(f"{mes}: {fonte}\n", encoding="utf-8")
-    print(f"Publicado {mes} ({fonte}).")
-    return True
+        for f in destino.glob(f"*-{velho}.*"): f.unlink()
+        mudou = True
+    gerar_editor.indice(str(destino))
+    if (destino / "avisos.txt").exists(): (destino / "avisos.txt").unlink(); mudou = True
+    if not mudou: print("Nada novo.")
+    return mudou
 
 if __name__ == "__main__":
     main(sys.argv[1], "--forcar" in sys.argv)
