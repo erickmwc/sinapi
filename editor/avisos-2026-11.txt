@@ -4,3 +4,4 @@
 97084: analítico soma 0.91, tabela 0.88 (PE)
 98525: analítico soma 0.74, tabela 0.72 (RR)
 97084: analítico soma 0.92, tabela 0.89 (RS)
+100326 sem preço em todos os 27 estados

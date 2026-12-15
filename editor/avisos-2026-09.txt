@@ -1,1 +1,11 @@
-
+107892 não existe na tabela de 2026-09
+97084: analítico soma 0.87, tabela 0.84 (MS)
+97084: analítico soma 0.94, tabela 0.91 (MT)
+98525: analítico soma 0.73, tabela 0.71 (PA)
+97084: analítico soma 0.91, tabela 0.88 (PE)
+98525: analítico soma 0.69, tabela 0.67 (PE)
+97084: analítico soma 0.87, tabela 0.84 (PI)
+97084: analítico soma 0.90, tabela 0.87 (RN)
+97084: analítico soma 0.92, tabela 0.89 (RS)
+98525: analítico soma 0.76, tabela 0.74 (SC)
+100326 sem preço em todos os 27 estados

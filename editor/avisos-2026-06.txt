@@ -1,1 +1,10 @@
-
+107276 não existe na tabela de 2026-06
+107280 não existe na tabela de 2026-06
+107892 não existe na tabela de 2026-06
+98525: analítico soma 0.70, tabela 0.67 (AL)
+98525: analítico soma 0.74, tabela 0.72 (CE)
+98525: analítico soma 0.71, tabela 0.69 (DF)
+98525: analítico soma 0.73, tabela 0.71 (PA)
+98525: analítico soma 0.70, tabela 0.68 (PE)
+98525: analítico soma 0.71, tabela 0.69 (RS)
+100326 sem preço em todos os 27 estados
