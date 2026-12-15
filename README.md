@@ -20,5 +20,5 @@ O arquivo `editor/fonte.txt` do ramo `editor` diz de qual dos dois veio cada mê
 - `scripts/atualizar.py`: a rotina.
 - `scripts/caixa_para_tabelas.py`: lê o zip da Caixa (abas CSD, ISD e Analítico).
 - `scripts/gerar_editor.py`: monta o arquivo de cada estado: preço de cada serviço, divisão entre mão de obra e material, horas de cada profissional e lista de materiais. Insumo sem preço no estado usa o de São Paulo, como a Caixa faz.
-- `scripts/codigos.json`: os serviços que o editor usa.
+- `scripts/codigos.json`: os serviços que o editor usa. Esta lista é conferida automaticamente pelo CI do `erickmwc/engenharia` contra `editor/sinapi/codigos.json`.
 - Os PDFs de Pernambuco foram a primeira fonte do editor e ficam aqui de registro.
