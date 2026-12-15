@@ -1,7 +1,7 @@
 """Gera os arquivos de preços do Editor de planta 3D (um por estado) a partir das tabelas do SINAPI.
 
 Entrada: as 3 tabelas normalizadas do mês (composições, analítico e insumos, com os 27 estados).
-Saída:   editor/UF-AAAA-MM.js (27 arquivos), editor/indice.js e editor/avisos-AAAA-MM.txt.
+Saída:   editor/UF-AAAA-MM.js e .json (27 arquivos cada), editor/indice.js e indice.json, e editor/avisos-AAAA-MM.txt.
 
 Uso: python gerar_editor.py PASTA_DAS_TABELAS AAAA-MM PASTA_DE_SAIDA [codigos.json]
 """
@@ -98,6 +98,9 @@ def texto(d):
             f"{MESN[int(mm)-1]} de {y}, sem desoneração. Arquivo gerado; não editar à mão. */\n")
     return head + "window.SINAPI_DATA=" + json.dumps(d, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
+def texto_json(d):
+    return json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n"
+
 def meses_na_pasta(saida):
     """Meses que têm os 27 estados na pasta, do mais velho ao mais novo."""
     achados = {}
@@ -107,14 +110,16 @@ def meses_na_pasta(saida):
     return sorted(m for m, u in achados.items() if len(u) == len(UFS))
 
 def indice(saida):
-    """indice.js: o mês mais novo (o editor usa ele) e a lista dos meses guardados (para comparar)."""
+    """indice.js e indice.json: o mês mais novo (o editor usa ele) e a lista dos meses guardados (para comparar)."""
     ms = meses_na_pasta(saida)
     if not ms: return
     ind = {"mes": ms[-1], "meses": [[m, jornada_de(m)] for m in ms], "ufs": [[u, NOME[u], CAP[u]] for u in UFS],
            "arquivo": "{uf}-" + ms[-1] + ".js", "modelo": "{uf}-{mes}.js"}
+    js_str = json.dumps(ind, ensure_ascii=False, separators=(",", ":"))
     open(os.path.join(saida, "indice.js"), "w", encoding="utf-8").write(
         "/* Meses do SINAPI disponíveis para o Editor de planta 3D; o último é o que ele usa. Arquivo gerado. */\nwindow.SINAPI_INDICE="
-        + json.dumps(ind, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        + js_str + ";\n")
+    open(os.path.join(saida, "indice.json"), "w", encoding="utf-8").write(js_str + "\n")
 
 def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
     C, A, I = carregar(pasta, mes)
@@ -136,6 +141,7 @@ def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
         for c in sp:
             sem_preco.setdefault(c, []).append(uf)
         open(os.path.join(saida, f"{uf}-{mes}.js"), "w", encoding="utf-8").write(texto(d))
+        open(os.path.join(saida, f"{uf}-{mes}.json"), "w", encoding="utf-8").write(texto_json(d))
     for c, ufs_sp in sem_preco.items():
         if len(ufs_sp) == len(UFS):
             avisos.append(f"{c} sem preço em todos os {len(UFS)} estados")
@@ -143,7 +149,7 @@ def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
             avisos.append(f"{c} sem preço em {len(ufs_sp)} estado(s): {', '.join(ufs_sp)}")
     indice(saida)
     open(os.path.join(saida, f"avisos-{mes}.txt"), "w", encoding="utf-8").write("\n".join(avisos) + "\n")
-    print(f"{len(UFS)} arquivos de {mes} em {saida}; {len(codigos)} serviços; {len(avisos)} avisos")
+    print(f"{len(UFS)} arquivos de {mes} (.js e .json) em {saida}; {len(codigos)} serviços; {len(avisos)} avisos")
     return avisos
 
 if __name__ == "__main__":
