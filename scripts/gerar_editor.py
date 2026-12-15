@@ -53,6 +53,7 @@ def gerar_uf(uf, mes, codigos, C, A, I, prof0):
     PROF = list(prof0); PRC = {}
     SIN, SPL, MATL, INS, CMP, DSC, HRS = {}, {}, {}, {}, {}, {}, {}
     aviso = []
+    sem_p = []
     def walk(code, mult, acc, mats, hrs, pilha):
         for it in A.get(code, []):
             q = mult * it["coef"]; c = it["codigo"]; k = cls(it)
@@ -70,7 +71,7 @@ def gerar_uf(uf, mes, codigos, C, A, I, prof0):
                 e = mats.setdefault(c, [0, it, p]); e[0] += q
     for k in codigos:
         x = C[k]; p = x["custos"][REG].get(uf) or 0.0
-        if p <= 0: aviso.append(f"{k} sem preço em {uf}")
+        if p <= 0: sem_p.append(k)
         SIN[k] = [UNI.get(x["unidade"], x["unidade"].lower()), round(p, 2), nm(x["descricao"]) if len(x["descricao"]) <= 400 else x["descricao"]]
         SIN[k][2] = re.sub(r"\s+", " ", x["descricao"]).strip()
         acc = {"mo": 0.0, "mat": 0.0, "eq": 0.0}; mats = {}; hrs = {}
@@ -89,7 +90,7 @@ def gerar_uf(uf, mes, codigos, C, A, I, prof0):
             "jornada": jornada_de(mes), "div": jornada_de(mes) * 5, "enc": None, "ana": mes, "formato": 1}
     d = {"meta": meta, "SIN": SIN, "SPL": SPL, "MATL": MATL, "INS": INS, "CMP": CMP, "DSC": DSC, "HRS": HRS,
          "PROF": [[n, round(PRC.get(n, 0), 2)] for n in PROF]}
-    return d, aviso, PROF
+    return d, aviso, PROF, sem_p
 
 def texto(d):
     m = d["meta"]; y, mm = m["mes"].split("-")
@@ -115,18 +116,31 @@ def indice(saida):
         "/* Meses do SINAPI disponíveis para o Editor de planta 3D; o último é o que ele usa. Arquivo gerado. */\nwindow.SINAPI_INDICE="
         + json.dumps(ind, ensure_ascii=False, separators=(",", ":")) + ";\n")
 
-def main(pasta, mes, saida, codigos_json=None):
+def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
     C, A, I = carregar(pasta, mes)
     codigos_json = codigos_json or os.path.join(os.path.dirname(os.path.abspath(__file__)), "codigos.json")
     cfg = json.load(open(codigos_json, encoding="utf-8"))
     codigos = [c for c in cfg["codigos"] if c in C]
     faltam = [c for c in cfg["codigos"] if c not in C]
+    if faltam and exigir_todos:
+        raise SystemExit(
+            f"Erro: {len(faltam)} código(s) de codigos.json não existem na tabela da Caixa de {mes}: "
+            + ", ".join(faltam)
+        )
     os.makedirs(saida, exist_ok=True)
     avisos = [f"{c} não existe na tabela de {mes}" for c in faltam]
+    sem_preco = {}
     for uf in UFS:
-        d, av, _ = gerar_uf(uf, mes, codigos, C, A, I, [])
+        d, av, _, sp = gerar_uf(uf, mes, codigos, C, A, I, [])
         avisos += av
+        for c in sp:
+            sem_preco.setdefault(c, []).append(uf)
         open(os.path.join(saida, f"{uf}-{mes}.js"), "w", encoding="utf-8").write(texto(d))
+    for c, ufs_sp in sem_preco.items():
+        if len(ufs_sp) == len(UFS):
+            avisos.append(f"{c} sem preço em todos os {len(UFS)} estados")
+        else:
+            avisos.append(f"{c} sem preço em {len(ufs_sp)} estado(s): {', '.join(ufs_sp)}")
     indice(saida)
     open(os.path.join(saida, f"avisos-{mes}.txt"), "w", encoding="utf-8").write("\n".join(avisos) + "\n")
     print(f"{len(UFS)} arquivos de {mes} em {saida}; {len(codigos)} serviços; {len(avisos)} avisos")

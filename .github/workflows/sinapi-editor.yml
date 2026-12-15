@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       forcar:
-        description: "Gerar de novo mesmo sem mês novo"
+        description: "Regerar todos os meses guardados mesmo sem mês novo"
         type: boolean
         default: false
   push:

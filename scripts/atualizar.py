@@ -17,7 +17,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 sys.path.insert(0, str(AQUI))
-import caixa_para_tabelas, gerar_editor
+import gerar_editor
 
 ESPELHO = "https://raw.githubusercontent.com/engmiltonjose/miltonjose-sinapi/main/dados/"
 MESES_GUARDADOS = 6
@@ -54,10 +54,11 @@ def mes_espelho():
         print("Não consegui ler o robô público:", e)
         return "", None
 
-def gerar_mes(alvo, destino, locais, m_local):
+def gerar_mes(alvo, destino, locais, m_local, exigir_todos=True):
     """Gera os 27 arquivos de um mês, do zip da Caixa (se for o mês dele) ou do robô público."""
     with tempfile.TemporaryDirectory() as tmp:
         if m_local == alvo:
+            import caixa_para_tabelas
             fonte = f"zip da Caixa {locais[-1][2].name}"
             mes = caixa_para_tabelas.converter(str(locais[-1][2]), tmp)
         else:
@@ -65,7 +66,7 @@ def gerar_mes(alvo, destino, locais, m_local):
             for t in ("composicoes", "analitico", "insumos"):
                 baixar(f"{ESPELHO}sinapi-{t}-{alvo}.json", os.path.join(tmp, f"sinapi-{t}-{alvo}.json"))
             mes = alvo
-        avisos = gerar_editor.main(tmp, mes, str(destino), str(AQUI / "codigos.json"))
+        avisos = gerar_editor.main(tmp, mes, str(destino), str(AQUI / "codigos.json"), exigir_todos=exigir_todos)
     if len(avisos) > MAX_AVISOS:
         for f in destino.glob(f"*-{mes}.js"): f.unlink()
         gerar_editor.indice(str(destino))
@@ -85,7 +86,7 @@ def main(pub, forcar=False):
         raise SystemExit("Nenhuma fonte do SINAPI disponível.")
     mudou = False
     if alvo > atual or forcar:
-        mes, fonte = gerar_mes(alvo, destino, locais, m_local)
+        mes, fonte = gerar_mes(alvo, destino, locais, m_local, exigir_todos=True)
         (destino / "fonte.txt").write_text(f"{mes}: {fonte}\n", encoding="utf-8")
         print(f"Publicado {mes} ({fonte}).")
         mudou = True
@@ -94,9 +95,9 @@ def main(pub, forcar=False):
         ja = set(gerar_editor.meses_na_pasta(str(destino)))
         velhos = sorted({b["data"] for b in man.get("bases", []) if b.get("data", "") < alvo and b.get("validacao_passou", True)})
         for m in velhos[-(MESES_GUARDADOS - 1):]:
-            if m in ja: continue
+            if m in ja and not forcar: continue
             try:
-                gerar_mes(m, destino, [], ""); print(f"Guardado {m} para comparação."); mudou = True
+                gerar_mes(m, destino, [], "", exigir_todos=False); print(f"Guardado {m} para comparação."); mudou = True
             except (Exception, SystemExit) as e:
                 print(f"Não consegui guardar {m}:", e)
     meses = gerar_editor.meses_na_pasta(str(destino))
