@@ -1,0 +1,18 @@
+{
+ "sobre": "Composições próprias do Editor de planta 3D, para serviços que o SINAPI tem, mas sem preço. Usam os coeficientes da composição do SINAPI indicada em 'base', com insumos do próprio SINAPI que têm preço no lugar dos que não têm ('no_lugar_de'). O preço sai, em cada estado e mês, dos preços desses insumos e da mão de obra na tabela da Caixa.",
+ "composicoes": {
+  "CP01": {
+   "descricao": "CHAPIM (RUFO CAPA) EM CHAPA DE AÇO GALVANIZADO Nº 26, CORTE 33 CM, COM PINGADEIRA - COMPOSIÇÃO PRÓPRIA COM OS COEFICIENTES DA SINAPI 107744 (AF_10/2026), QUE A CAIXA PUBLICA SEM PREÇO",
+   "unidade": "M",
+   "base": "107744",
+   "itens": [
+    {"tipo": "COMPOSIÇÃO", "codigo": "88316", "coef": 0.0647406},
+    {"tipo": "COMPOSIÇÃO", "codigo": "88315", "coef": 0.1510614},
+    {"tipo": "INSUMO", "codigo": "1113", "coef": 1.1533, "no_lugar_de": "45797", "porque": "a chapa do chapim pronto (45797) não tem preço; o rufo externo/interno da mesma chapa nº 26 e do mesmo corte de 33 cm tem"},
+    {"tipo": "INSUMO", "codigo": "5104", "coef": 0.0016244, "no_lugar_de": "45415", "porque": "o rebite de inox (45415, 0,0025 kg = 1,665 rebites) não tem preço; a mesma quantidade de rebites de alumínio (1 kg = 1025 unidades) dá 0,0016244 kg"},
+    {"tipo": "INSUMO", "codigo": "11950", "coef": 1.3333},
+    {"tipo": "INSUMO", "codigo": "142", "coef": 0.0956}
+   ]
+  }
+ }
+}

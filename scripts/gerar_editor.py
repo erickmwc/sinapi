@@ -121,11 +121,51 @@ def indice(saida):
         + js_str + ";\n")
     open(os.path.join(saida, "indice.json"), "w", encoding="utf-8").write(js_str + "\n")
 
+def aplicar_proprias(C, A, I, arquivo):
+    """Acrescenta as composições próprias (scripts/proprias.json) às tabelas do mês, como se fossem da Caixa:
+    o analítico vem dos coeficientes do arquivo e o preço de cada estado é a soma coeficiente × preço
+    da mão de obra e dos insumos daquele estado (sem preço no estado, o de São Paulo, como a Caixa faz).
+    Devolve os códigos acrescentados e os avisos (item que não existe no mês ou sem preço)."""
+    if not arquivo or not os.path.exists(arquivo):
+        return [], []
+    cfg = json.load(open(arquivo, encoding="utf-8"))
+    codigos, avisos = [], []
+    for k, cp in cfg.get("composicoes", {}).items():
+        itens, falta = [], []
+        for it in cp["itens"]:
+            c = it["codigo"]
+            x = C.get(c) if it["tipo"] == "COMPOSIÇÃO" else I.get(c)
+            if not x:
+                falta.append(c)
+                continue
+            itens.append({"tipo": it["tipo"], "codigo": c, "descricao": x["descricao"], "unidade": x["unidade"], "coef": it["coef"]})
+        if falta:
+            avisos.append(f"{k}: {', '.join(falta)} não existe(m) na tabela do mês; composição própria não gerada")
+            continue
+        custos = {}
+        for uf in UFS:
+            t = 0.0
+            for it in itens:
+                if it["tipo"] == "COMPOSIÇÃO":
+                    pr = C[it["codigo"]]["custos"][REG]
+                else:
+                    pr = I[it["codigo"]]["precos"][REG]
+                p = pr.get(uf) or pr.get("SP") or 0.0
+                if p <= 0:
+                    avisos.append(f"{k}: {it['codigo']} sem preço em {uf} nem em SP")
+                t += it["coef"] * p
+            custos[uf] = round(t, 2)
+        C[k] = {"codigo": k, "descricao": cp["descricao"], "unidade": cp["unidade"], "custos": {REG: custos}}
+        A[k] = itens
+        codigos.append(k)
+    return codigos, avisos
+
 def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
     C, A, I = carregar(pasta, mes)
+    proprias, av_prop = aplicar_proprias(C, A, I, os.path.join(os.path.dirname(os.path.abspath(__file__)), "proprias.json"))
     codigos_json = codigos_json or os.path.join(os.path.dirname(os.path.abspath(__file__)), "codigos.json")
     cfg = json.load(open(codigos_json, encoding="utf-8"))
-    codigos = [c for c in cfg["codigos"] if c in C]
+    codigos = [c for c in cfg["codigos"] if c in C] + [c for c in proprias if c not in cfg["codigos"]]
     faltam = [c for c in cfg["codigos"] if c not in C]
     if faltam and exigir_todos:
         raise SystemExit(
@@ -133,7 +173,7 @@ def main(pasta, mes, saida, codigos_json=None, exigir_todos=True):
             + ", ".join(faltam)
         )
     os.makedirs(saida, exist_ok=True)
-    avisos = [f"{c} não existe na tabela de {mes}" for c in faltam]
+    avisos = [f"{c} não existe na tabela de {mes}" for c in faltam] + av_prop
     sem_preco = {}
     for uf in UFS:
         d, av, _, sp = gerar_uf(uf, mes, codigos, C, A, I, [])
