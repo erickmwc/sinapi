@@ -13,6 +13,28 @@
     {"tipo": "INSUMO", "codigo": "11950", "coef": 1.3333},
     {"tipo": "INSUMO", "codigo": "142", "coef": 0.0956}
    ]
+  },
+  "CP02": {
+   "descricao": "QUADRO DE DISTRIBUIÇÃO DE LUZ EM PVC, DE EMBUTIR, PARA 12 DISJUNTORES, COM BARRAMENTO TERRA/NEUTRO - FORNECIMENTO E INSTALAÇÃO - COMPOSIÇÃO PRÓPRIA COM OS COEFICIENTES DA SINAPI 101873 (AF_07/2025), QUE A CAIXA PUBLICA SEM PREÇO",
+   "unidade": "UN",
+   "base": "101873",
+   "itens": [
+    {"tipo": "COMPOSIÇÃO", "codigo": "88264", "coef": 1.736779},
+    {"tipo": "COMPOSIÇÃO", "codigo": "88247", "coef": 1.736779},
+    {"tipo": "COMPOSIÇÃO", "codigo": "87367", "coef": 0.0117},
+    {"tipo": "INSUMO", "codigo": "39805", "coef": 1, "no_lugar_de": "39796, 43877 (2 un) e 43893", "porque": "o suporte (43893) e os 2 barramentos neutro/terra (43877) não têm preço; o quadro de PVC de embutir do mesmo tamanho (12 NEMA ou 16 DIN) que já vem com barramento terra/neutro (39805) tem preço e substitui a caixa sem barramento (39796) com essas 3 peças"}
+   ]
+  },
+  "CP03": {
+   "descricao": "QUADRO DE DISTRIBUIÇÃO DE LUZ EM PVC, DE EMBUTIR, PARA 24 DISJUNTORES, COM BARRAMENTO TERRA/NEUTRO - FORNECIMENTO E INSTALAÇÃO - COMPOSIÇÃO PRÓPRIA COM OS COEFICIENTES DA SINAPI 101874 (AF_07/2025), QUE A CAIXA PUBLICA SEM PREÇO",
+   "unidade": "UN",
+   "base": "101874",
+   "itens": [
+    {"tipo": "COMPOSIÇÃO", "codigo": "88264", "coef": 2.129025},
+    {"tipo": "COMPOSIÇÃO", "codigo": "88247", "coef": 2.129025},
+    {"tipo": "COMPOSIÇÃO", "codigo": "87367", "coef": 0.0144},
+    {"tipo": "INSUMO", "codigo": "39806", "coef": 1, "no_lugar_de": "39797, 43878 (2 un) e 43935", "porque": "o suporte (43935) e os 2 barramentos neutro/terra (43878) não têm preço; o quadro de PVC de embutir do mesmo tamanho (18 NEMA ou 24 DIN) que já vem com barramento terra/neutro (39806) tem preço e substitui a caixa sem barramento (39797) com essas 3 peças"}
+   ]
   }
  }
 }

@@ -21,5 +21,5 @@ O arquivo `editor/fonte.txt` do ramo `editor` diz de qual dos dois veio cada mê
 - `scripts/caixa_para_tabelas.py`: lê o zip da Caixa (abas CSD, ISD e Analítico).
 - `scripts/gerar_editor.py`: monta o arquivo de cada estado: preço de cada serviço, divisão entre mão de obra e material, horas de cada profissional e lista de materiais. Insumo sem preço no estado usa o de São Paulo, como a Caixa faz.
 - `scripts/codigos.json`: os serviços que o editor usa. Esta lista é conferida automaticamente pelo CI do `erickmwc/engenharia` contra `editor/sinapi/codigos.json`.
-- `scripts/proprias.json`: composições próprias, para serviços que a Caixa publica sem preço (hoje só o chapim, CP01). Usam os coeficientes da composição do SINAPI e insumos do SINAPI que têm preço; o preço de cada estado e mês sai da tabela daquele mês. O código delas também fica em `scripts/codigos.json`.
+- `scripts/proprias.json`: composições próprias, para serviços que a Caixa publica sem preço (hoje o chapim, CP01, e os quadros de distribuição de PVC de 12 e de 24 disjuntores, CP02 e CP03). Usam os coeficientes da composição do SINAPI e insumos do SINAPI que têm preço; o preço de cada estado e mês sai da tabela daquele mês. O código delas também fica em `scripts/codigos.json`.
 - Os PDFs de Pernambuco foram a primeira fonte do editor e ficam aqui de registro.
