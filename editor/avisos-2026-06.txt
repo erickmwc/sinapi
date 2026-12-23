@@ -1,6 +1,8 @@
 107276 não existe na tabela de 2026-06
 107280 não existe na tabela de 2026-06
 107892 não existe na tabela de 2026-06
+107281 não existe na tabela de 2026-06
+107282 não existe na tabela de 2026-06
 98525: analítico soma 0.70, tabela 0.67 (AL)
 98525: analítico soma 0.74, tabela 0.72 (CE)
 98525: analítico soma 0.71, tabela 0.69 (DF)
